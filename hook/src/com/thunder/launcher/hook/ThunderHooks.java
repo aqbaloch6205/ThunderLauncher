@@ -145,6 +145,11 @@ public final class ThunderHooks {
         return r != null ? (Boolean) r : false;
     }
 
+    /** Folder.thunderCreateAnim: null = the launcher plays its stock open / close animation. */
+    public static android.animation.AnimatorSet createAnimatorSet(android.view.View folder, android.view.View icon, android.graphics.Rect bounds, java.util.List items, android.view.View content, android.view.View footer, boolean open) {
+        return (android.animation.AnimatorSet) call(90, "createAnimatorSet", new Class<?>[] {android.view.View.class, android.view.View.class, android.graphics.Rect.class, java.util.List.class, android.view.View.class, android.view.View.class, boolean.class}, new Object[] {folder, icon, bounds, items, content, footer, open});
+    }
+
     public static void onDropVisualize(Object dragInfo) {
         call(17, "onDropVisualize", new Class<?>[] {Object.class}, new Object[] {dragInfo});
     }

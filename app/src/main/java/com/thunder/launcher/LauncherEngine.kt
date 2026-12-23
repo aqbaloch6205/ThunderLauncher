@@ -242,6 +242,13 @@ object LauncherEngine {
         return floatArrayOf(big, big, small, small, big, big, small, small)
     }
 
+    /** Folder.thunderCreateAnim (through the hook): the open / close motion, null = stock. */
+    @JvmStatic
+    fun createAnimatorSet(
+        folder: View, icon: View?, bounds: android.graphics.Rect?, items: List<View>?,
+        content: View?, footer: View?, open: Boolean
+    ): android.animation.AnimatorSet? = FolderMotion.createAnimatorSet(folder, icon, bounds, items, content, footer, open)
+
     /** CellLayout.visualizeDropLocation (start): the dragged item, so the highlight can take a folder's shape. */
     @JvmStatic
     fun onDropVisualize(dragInfo: Any?) {

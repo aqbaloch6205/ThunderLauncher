@@ -50,9 +50,10 @@ internal object LauncherGlass {
     private const val PLATE_BLUR_DP = 8f
     private const val SHEET_BLUR_DP = 18f
     private const val SETTLE_MS = 600L
+    private const val FIRST_MS = 50L
     private const val ROTATE_SETTLE_MS = 700L
     private const val MIN_GAP_MS = 500L
-    private const val MAX_TRIES = 20
+    private const val MAX_TRIES = 90
 
     private class Picture {
         var plate: Bitmap? = null
@@ -129,7 +130,8 @@ internal object LauncherGlass {
         observer.addOnWindowFocusChangeListener { focused ->
             val r = ref.get()
             // wait for the closing app animation: it is another layer and would end up in the picture
-            if (focused && r != null) grab(r, p, SETTLE_MS)
+            // no picture yet: take one at once, a plain dock for 600 ms reads as "glass comes late"
+            if (focused && r != null) grab(r, p, if (p.plate == null) FIRST_MS else SETTLE_MS)
         }
     }
 
@@ -175,6 +177,7 @@ internal object LauncherGlass {
                         main.post {
                             val r = rootRef.get()
                             if (gen != p.generation || r == null) return@post
+                            val first = p.plate == null
                             p.plate = plate
                             p.sheet = sheet
                             p.plateShader = shaderOf(plate)
@@ -183,6 +186,8 @@ internal object LauncherGlass {
                             p.height = r.height
                             r.invalidate()
                             for (v in p.hosts.keys) v.invalidate()
+                            // the quick first picture may hold a closing app: take a settled one after it
+                            if (first) grab(r, p, SETTLE_MS)
                         }
                     } catch (t: Throwable) { GlassLog.e("glass: blur failed", t) }
                 }
