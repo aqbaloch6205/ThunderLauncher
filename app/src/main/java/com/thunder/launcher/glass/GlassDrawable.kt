@@ -23,8 +23,6 @@ internal class GlassDrawable(
 
     private val radii = FloatArray(8)
     private val box = RectF()
-    private val path = Path()
-    private val flat = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun draw(canvas: Canvas) {
         val b = bounds
