@@ -48,6 +48,7 @@ internal object LauncherGlass {
 
     private const val SCALE = 0.33f
     private const val PLATE_BLUR_DP = 8f
+    private const val CLEAR_BLUR_DP = 2f
     private const val SHEET_BLUR_DP = 18f
     private const val SETTLE_MS = 600L
     private const val FIRST_MS = 50L
@@ -60,6 +61,8 @@ internal object LauncherGlass {
         var sheet: Bitmap? = null
         var plateShader: BitmapShader? = null
         var sheetShader: BitmapShader? = null
+        var clear: Bitmap? = null
+        var clearShader: BitmapShader? = null
         var generation = 0
         var lastGrab = 0L
         var width = 0
@@ -174,6 +177,7 @@ internal object LauncherGlass {
                     try {
                         val plate = blur(shot, PLATE_BLUR_DP * d * SCALE)
                         val sheet = blur(shot, SHEET_BLUR_DP * d * SCALE)
+                        val clear = blur(shot, CLEAR_BLUR_DP * d * SCALE)
                         main.post {
                             val r = rootRef.get()
                             if (gen != p.generation || r == null) return@post
@@ -182,6 +186,8 @@ internal object LauncherGlass {
                             p.sheet = sheet
                             p.plateShader = shaderOf(plate)
                             p.sheetShader = shaderOf(sheet)
+                            p.clear = clear
+                            p.clearShader = shaderOf(clear)
                             p.width = r.width
                             p.height = r.height
                             r.invalidate()
@@ -251,7 +257,7 @@ internal object LauncherGlass {
             val out = Bitmap.wrapHardwareBuffer(buffer, ColorSpace.get(ColorSpace.Named.SRGB))!!
             buffer.close()
             images.addLast(image to reader)
-            while (images.size > 6) images.removeFirst().let { it.first.close(); it.second.close() }
+            while (images.size > 9) images.removeFirst().let { it.first.close(); it.second.close() }
             return out
         } finally { r.destroy() }
     }
@@ -340,12 +346,12 @@ internal object LauncherGlass {
      * Draws glass in [view]'s coordinates. [radii] = 8 values like Path.addRoundRect. [sheet] = the frosted panel of the
      * shade (strong blur), else the lens plate. The [tint] goes on top. False = no picture (yet) or a software canvas.
      */
-    fun draw(view: View, c: Canvas, left: Float, top: Float, width: Float, height: Float, radii: FloatArray, tint: Int, sheet: Boolean, calm: Boolean = false): Boolean {
+    fun draw(view: View, c: Canvas, left: Float, top: Float, width: Float, height: Float, radii: FloatArray, tint: Int, sheet: Boolean, calm: Boolean = false, clear: Boolean = false): Boolean {
         if (!c.isHardwareAccelerated || width <= 0f || height <= 0f || !view.isAttachedToWindow) return false
         return try {
             val p = picture(view)
-            val bmp = (if (sheet) p.sheet else p.plate) ?: run { p.hosts.getOrPut(view) { IntArray(2) }; return false }
-            val shader = (if (sheet) p.sheetShader else p.plateShader) ?: return false
+            val bmp = (if (sheet) p.sheet else if (clear) p.clear else p.plate) ?: run { p.hosts.getOrPut(view) { IntArray(2) }; return false }
+            val shader = (if (sheet) p.sheetShader else if (clear) p.clearShader else p.plateShader) ?: return false
             place(view, p, shader, bmp)
             box.set(left, top, left + width, top + height)
             path.rewind()
@@ -455,9 +461,9 @@ internal object LauncherGlass {
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.WHITE }
 
     /** Lens plate + rim (dock, round buttons). Without a picture the veil and rim still read as glass. */
-    fun plate(view: View, c: Canvas, r: RectF, radii: FloatArray, tint: Int) {
+    fun plate(view: View, c: Canvas, r: RectF, radii: FloatArray, tint: Int, clear: Boolean = false) {
         val shape = Path().apply { addRoundRect(r, radii, Path.Direction.CW) }
-        if (!draw(view, c, r.left, r.top, r.width(), r.height(), radii, tint, false)) {
+        if (!draw(view, c, r.left, r.top, r.width(), r.height(), radii, tint, false, clear = clear)) {
             fill.color = tint
             c.drawPath(shape, fill)
         }

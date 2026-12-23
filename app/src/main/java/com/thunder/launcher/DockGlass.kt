@@ -18,7 +18,7 @@ import com.thunder.launcher.internal.field
 /**
  * A floating glass plate behind the dock icons, the same lens glass as the shade tiles. It is the hotseat's background,
  * so it slides and fades with the dock. No smali of its own: installed from the workspace hooks.
- * `thunder_glass_dock` = 0 turns it off, `thunder_glass_dock_tint` = veil in percent (default 14).
+ * `thunder_glass_dock` = 0 turns it off, `thunder_glass_dock_tint` = veil in percent (default 4).
  */
 internal object DockGlass {
 
@@ -45,8 +45,8 @@ internal object DockGlass {
             }
             val d = host.resources.displayMetrics.density
             radii.fill(minOf(32f * d, minOf(box.width(), box.height()) / 2f))
-            val a = (ModulePrefs.float("dock_tint", 14f) * 2.55f).toInt().coerceIn(0, 255)
-            LauncherGlass.plate(host, canvas, box, radii, (a shl 24) or 0x00FFFFFF)
+            val a = (ModulePrefs.float("dock_tint", 4f) * 2.55f).toInt().coerceIn(0, 255)
+            LauncherGlass.plate(host, canvas, box, radii, (a shl 24) or 0x00FFFFFF, clear = true)
         }
 
         /** The plate around the icons (works for the bottom dock and the side dock in landscape). False = empty dock. */
