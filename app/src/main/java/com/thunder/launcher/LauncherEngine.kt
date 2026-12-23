@@ -688,7 +688,7 @@ object LauncherEngine {
             val side = minOf(view.width, view.height).toFloat()
             radius = maxOf(radius, (side * OPEN_ROUND_R).coerceIn(40f * density, 72f * density))
         }
-        val drawn = drawFolderGlass(view, canvas, 0f, 0f, view.width.toFloat(), view.height.toFloat(), radius, null)
+        val drawn = drawFolderGlass(view, canvas, 0f, 0f, view.width.toFloat(), view.height.toFloat(), radius, null, frost = true)
         // the closed icon's bright edge, drawn again: on the big panel the lens edge alone is hard to see
         flatBox.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
         val d = view.resources.displayMetrics.density
@@ -775,18 +775,24 @@ object LauncherEngine {
         height: Float,
         radius: Float,
         clip: Path?,
-        cornerRadii: FloatArray? = null
+        cornerRadii: FloatArray? = null,
+        frost: Boolean = false
     ): Boolean {
         val night = (view.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-        val tint = LauncherGlass.veil(view, PrefKeys.FOLDER)
+        // the open panel is frosted: a steady veil so names stay readable on any wallpaper
+        val tint = when {
+            !frost -> LauncherGlass.veil(view, PrefKeys.FOLDER)
+            night -> Color.argb(110, 24, 26, 32)
+            else -> Color.argb(90, 255, 255, 255)
+        }
         val veil = Color.alpha(tint)
         val radii = cornerRadii ?: FloatArray(8) { radius }
         val saved = if (clip != null) canvas.save() else -1
         if (clip != null) canvas.clipPath(clip)
         try {
             val drawn = try {
-                LauncherGlass.draw(view, canvas, left, top, width, height, radii, tint, false)
+                LauncherGlass.draw(view, canvas, left, top, width, height, radii, tint, frost, frost)
             } catch (_: Throwable) {
                 false
             }

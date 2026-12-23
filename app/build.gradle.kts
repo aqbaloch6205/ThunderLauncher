@@ -12,8 +12,8 @@ android {
         applicationId = "com.thunder.launcher"
         minSdk = 36
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
     }
 
     buildTypes {
