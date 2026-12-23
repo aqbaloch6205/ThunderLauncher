@@ -377,7 +377,7 @@ internal object LauncherGlass {
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    /** The shade's lens, unchanged (ThunderSystemUI ShadeGlass): bent glowing edge, bright pictures pulled down. */
+    /** The shade's lens (ThunderSystemUI ShadeGlass) with much less dimming: here the panel should stay clear. */
     private val shadeLens by lazy {
         RuntimeShader("""
             uniform shader image;
@@ -397,7 +397,7 @@ internal object LauncherGlass {
                 if (d < -edge) {
                     half4 m = image.eval(p);
                     half ml = dot(m.rgb, half3(0.2126, 0.7152, 0.0722));
-                    m.rgb = clamp(mix(half3(ml), m.rgb, 1.15), 0.0, 1.0) * (1.0 - mix(0.04, 0.34, smoothstep(0.45, 0.95, float(ml))));
+                    m.rgb = clamp(mix(half3(ml), m.rgb, 1.15), 0.0, 1.0) * (1.0 - mix(0.0, 0.08, smoothstep(0.45, 0.95, float(ml))));
                     m.a = 1.0;
                     return m;
                 }
@@ -414,7 +414,7 @@ internal object LauncherGlass {
                 half luma = dot(c.rgb, half3(0.2126, 0.7152, 0.0722));
                 c.rgb = clamp(mix(half3(luma), c.rgb, 1.15), 0.0, 1.0);
                 // bright screens behind are pulled down more, so white icons and text stay readable
-                c.rgb *= 1.0 - mix(0.04, 0.34, smoothstep(0.45, 0.95, float(luma)));
+                c.rgb *= 1.0 - mix(0.0, 0.08, smoothstep(0.45, 0.95, float(luma)));
                 float light = clamp(dot(n, float2(-0.55, -0.835)), 0.0, 1.0);
                 // clear glass edge: bright from both diagonal ends, tinted by the colour behind it
                 float back = clamp(dot(n, float2(0.55, 0.835)), 0.0, 1.0);

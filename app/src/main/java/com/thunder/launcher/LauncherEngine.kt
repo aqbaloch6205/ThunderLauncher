@@ -689,12 +689,12 @@ object LauncherEngine {
             radius = maxOf(radius, (side * OPEN_ROUND_R).coerceIn(40f * density, 72f * density))
         }
         flatBox.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
-        // a light dark veil keeps the white names readable; no picture yet = the plain folder glass
+        // clear panel, no dark veil; no picture yet = the plain folder glass
         LauncherGlass.frost(view, canvas, flatBox, radius, OPEN_VEIL) ||
             drawFolderGlass(view, canvas, 0f, 0f, view.width.toFloat(), view.height.toFloat(), radius, null)
     }
 
-    private const val OPEN_VEIL = 0x2610141C
+    private const val OPEN_VEIL = 0x0FFFFFFF
     // Round open folder: corner radius as a fraction of the panel's smaller side
     private const val OPEN_ROUND_R = 0.20f
 
