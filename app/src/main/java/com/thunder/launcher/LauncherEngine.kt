@@ -688,18 +688,13 @@ object LauncherEngine {
             val side = minOf(view.width, view.height).toFloat()
             radius = maxOf(radius, (side * OPEN_ROUND_R).coerceIn(40f * density, 72f * density))
         }
-        val drawn = drawFolderGlass(view, canvas, 0f, 0f, view.width.toFloat(), view.height.toFloat(), radius, null, frost = true)
-        // the closed icon's bright edge, drawn again: on the big panel the lens edge alone is hard to see
         flatBox.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
-        val d = view.resources.displayMetrics.density
-        flatBox.inset(d / 2f, d / 2f)
-        flatRim.style = android.graphics.Paint.Style.STROKE
-        flatRim.strokeWidth = d
-        flatRim.color = Color.argb(110, 255, 255, 255)
-        canvas.drawRoundRect(flatBox, radius, radius, flatRim)
-        drawn
+        // a light dark veil keeps the white names readable; no picture yet = the plain folder glass
+        LauncherGlass.frost(view, canvas, flatBox, radius, OPEN_VEIL) ||
+            drawFolderGlass(view, canvas, 0f, 0f, view.width.toFloat(), view.height.toFloat(), radius, null)
     }
 
+    private const val OPEN_VEIL = 0x2610141C
     // Round open folder: corner radius as a fraction of the panel's smaller side
     private const val OPEN_ROUND_R = 0.20f
 
@@ -775,24 +770,18 @@ object LauncherEngine {
         height: Float,
         radius: Float,
         clip: Path?,
-        cornerRadii: FloatArray? = null,
-        frost: Boolean = false
+        cornerRadii: FloatArray? = null
     ): Boolean {
         val night = (view.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-        // the open panel is frosted: a steady veil so names stay readable on any wallpaper
-        val tint = when {
-            !frost -> LauncherGlass.veil(view, PrefKeys.FOLDER)
-            night -> Color.argb(110, 24, 26, 32)
-            else -> Color.argb(90, 255, 255, 255)
-        }
+        val tint = LauncherGlass.veil(view, PrefKeys.FOLDER)
         val veil = Color.alpha(tint)
         val radii = cornerRadii ?: FloatArray(8) { radius }
         val saved = if (clip != null) canvas.save() else -1
         if (clip != null) canvas.clipPath(clip)
         try {
             val drawn = try {
-                LauncherGlass.draw(view, canvas, left, top, width, height, radii, tint, frost, frost)
+                LauncherGlass.draw(view, canvas, left, top, width, height, radii, tint, false)
             } catch (_: Throwable) {
                 false
             }

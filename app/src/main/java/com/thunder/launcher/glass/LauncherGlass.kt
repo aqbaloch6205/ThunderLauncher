@@ -376,6 +376,82 @@ internal object LauncherGlass {
     }
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** The shade's lens, unchanged (ThunderSystemUI ShadeGlass): bent glowing edge, bright pictures pulled down. */
+    private val shadeLens by lazy {
+        RuntimeShader("""
+            uniform shader image;
+            uniform float2 origin;
+            uniform float2 size;
+            uniform float radius;
+            uniform float edge;
+            uniform float rimWidth;
+            float shape(float2 p) {
+                float2 q = abs(p - origin - size * 0.5) - (size * 0.5 - radius);
+                return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+            }
+            half4 main(float2 p) {
+                float2 e = float2(1.0, 0.0);
+                float d = shape(p);
+                // inside the plate nothing bends and nothing shines: one sample and done (most pixels)
+                if (d < -edge) {
+                    half4 m = image.eval(p);
+                    half ml = dot(m.rgb, half3(0.2126, 0.7152, 0.0722));
+                    m.rgb = clamp(mix(half3(ml), m.rgb, 1.15), 0.0, 1.0) * (1.0 - mix(0.04, 0.34, smoothstep(0.45, 0.95, float(ml))));
+                    m.a = 1.0;
+                    return m;
+                }
+                float2 n = float2(shape(p + e.xy) - shape(p - e.xy), shape(p + e.yx) - shape(p - e.yx));
+                n = n / max(length(n), 0.0001);
+                float band = clamp(1.0 + d / max(edge, 1.0), 0.0, 1.0);
+                float bend = band * band * band;
+                float2 off = -n * edge * bend;
+                half4 c;
+                c.r = image.eval(p + off * 1.06).r;
+                c.g = image.eval(p + off).g;
+                c.b = image.eval(p + off * 0.94).b;
+                c.a = 1.0;
+                half luma = dot(c.rgb, half3(0.2126, 0.7152, 0.0722));
+                c.rgb = clamp(mix(half3(luma), c.rgb, 1.15), 0.0, 1.0);
+                // bright screens behind are pulled down more, so white icons and text stay readable
+                c.rgb *= 1.0 - mix(0.04, 0.34, smoothstep(0.45, 0.95, float(luma)));
+                float light = clamp(dot(n, float2(-0.55, -0.835)), 0.0, 1.0);
+                // clear glass edge: bright from both diagonal ends, tinted by the colour behind it
+                float back = clamp(dot(n, float2(0.55, 0.835)), 0.0, 1.0);
+                float lit = smoothstep(-rimWidth, 0.0, d) * (0.30 + 0.55 * light + 0.40 * back) + bend * 0.14 * (light + back);
+                half3 glow = mix(half3(1.0), clamp(c.rgb * 1.8, 0.0, 1.0), 0.35);
+                c.rgb = mix(c.rgb, glow, half(clamp(lit, 0.0, 1.0)));
+                return c;
+            }
+        """)
+    }
+
+    /** Frosted panel with the shade's glass: the strong blur behind, the shade's lens edge around it. */
+    fun frost(view: View, c: Canvas, r: RectF, radius: Float, tint: Int): Boolean {
+        if (!c.isHardwareAccelerated || r.width() <= 0f || r.height() <= 0f || !view.isAttachedToWindow) return false
+        return try {
+            val p = picture(view)
+            val bmp = p.sheet ?: run { p.hosts.getOrPut(view) { IntArray(2) }; return false }
+            val shader = p.sheetShader ?: return false
+            place(view, p, shader, bmp)
+            val d = view.resources.displayMetrics.density
+            val rad = minOf(radius, r.width() / 2f, r.height() / 2f)
+            shadeLens.setInputShader("image", shader)
+            shadeLens.setFloatUniform("origin", r.left, r.top)
+            shadeLens.setFloatUniform("size", r.width(), r.height())
+            shadeLens.setFloatUniform("radius", rad)
+            shadeLens.setFloatUniform("edge", minOf(minOf(r.width(), r.height()) * 0.28f, 16f * d).coerceAtLeast(1f))
+            shadeLens.setFloatUniform("rimWidth", 1.6f * d)
+            paint.shader = shadeLens
+            c.drawRoundRect(r, rad, rad, paint)
+            fill.color = tint
+            c.drawRoundRect(r, rad, rad, fill)
+            true
+        } catch (t: Throwable) {
+            GlassLog.e("glass: frost failed", t)
+            false
+        }
+    }
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.WHITE }
 
     /** Lens plate + rim (dock, round buttons). Without a picture the veil and rim still read as glass. */
