@@ -12,5 +12,7 @@
     <!-- no activities: a code package for the launcher -->
     <application
         android:label="Thunder Launcher"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false" />
 </manifest>

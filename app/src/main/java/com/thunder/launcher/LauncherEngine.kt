@@ -76,6 +76,8 @@ object LauncherEngine {
     fun attach(view: View, surface: String) {
         Guard.run(TAG, Unit) {
             init(view)
+            // the dock gets a floating plate around its icons, not glass over the whole hotseat
+            if (surface == PrefKeys.DOCK) { view.post { Guard.run(TAG, Unit) { DockGlass.install(view) } }; return@run }
             if (attached.containsKey(view)) return@run
             val original = view.background
             val wrapper: Drawable = GlassDrawable(view, original, surface)
@@ -806,6 +808,7 @@ object LauncherEngine {
      */
     @JvmStatic
     fun showHomeEditBar(activity: Activity, hotseat: View?): Boolean = Guard.run(TAG, false) {
+        hotseat?.let { DockGlass.install(it) }
         HomeEditBar.show(activity, hotseat)
     }
 
@@ -847,6 +850,7 @@ object LauncherEngine {
     @JvmStatic
     fun onWorkspaceScrolled(workspace: android.view.View) = Guard.run(TAG, Unit) {
         UnlockSettle.install(workspace)
+        DockGlass.install(workspace)
         WorkspaceFx.onScroll(workspace)
     }
 
@@ -861,6 +865,7 @@ object LauncherEngine {
         HomeEditBar.installReturnToDefault(workspace)
         SmartPage.install(workspace)
         UnlockSettle.install(workspace)
+        DockGlass.install(workspace)
     }
 
     /** Workspace.canRemoveEmptyScreen (smali): false = keep this empty page (only the page being removed is stripped). */

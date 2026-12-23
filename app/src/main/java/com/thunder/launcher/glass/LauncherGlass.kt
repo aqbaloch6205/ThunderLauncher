@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.ColorSpace
+import android.graphics.LinearGradient
 import android.graphics.HardwareRenderer
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -365,4 +366,18 @@ internal object LauncherGlass {
     }
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.WHITE }
+
+    /** Lens plate + rim (dock, round buttons). Without a picture the veil and rim still read as glass. */
+    fun plate(view: View, c: Canvas, r: RectF, radii: FloatArray, tint: Int) {
+        val shape = Path().apply { addRoundRect(r, radii, Path.Direction.CW) }
+        if (!draw(view, c, r.left, r.top, r.width(), r.height(), radii, tint, false)) {
+            fill.color = tint
+            c.drawPath(shape, fill)
+        }
+        rim.strokeWidth = view.resources.displayMetrics.density
+        rim.shader = LinearGradient(r.left, r.top, r.right, r.bottom,
+            intArrayOf(0xB3FFFFFF.toInt(), 0x1AFFFFFF, 0x66FFFFFF), null, Shader.TileMode.CLAMP)
+        c.drawPath(shape, rim)
+    }
 }
