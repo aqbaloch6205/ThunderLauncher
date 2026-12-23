@@ -306,6 +306,10 @@ internal object LauncherGlass {
     private val sheetPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(1.25f) })
     }
+    /** Edit mode sheets: most of the wallpaper's colour taken out, or a blue picture turns the whole sheet blue. */
+    private val calmPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0.45f) })
+    }
     private val matrix = Matrix()
     private val path = Path()
     private val box = RectF()
@@ -331,7 +335,7 @@ internal object LauncherGlass {
      * Draws glass in [view]'s coordinates. [radii] = 8 values like Path.addRoundRect. [sheet] = the frosted panel of the
      * shade (strong blur), else the lens plate. The [tint] goes on top. False = no picture (yet) or a software canvas.
      */
-    fun draw(view: View, c: Canvas, left: Float, top: Float, width: Float, height: Float, radii: FloatArray, tint: Int, sheet: Boolean): Boolean {
+    fun draw(view: View, c: Canvas, left: Float, top: Float, width: Float, height: Float, radii: FloatArray, tint: Int, sheet: Boolean, calm: Boolean = false): Boolean {
         if (!c.isHardwareAccelerated || width <= 0f || height <= 0f || !view.isAttachedToWindow) return false
         return try {
             val p = picture(view)
@@ -342,8 +346,9 @@ internal object LauncherGlass {
             path.rewind()
             path.addRoundRect(box, radii, Path.Direction.CW)
             if (sheet) {
-                sheetPaint.shader = shader
-                c.drawPath(path, sheetPaint)
+                val sp = if (calm) calmPaint else sheetPaint
+                sp.shader = shader
+                c.drawPath(path, sp)
             } else {
                 val d = view.resources.displayMetrics.density
                 val half = minOf(width, height) / 2f

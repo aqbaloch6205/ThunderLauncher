@@ -1574,7 +1574,7 @@ internal class HomeEditBar private constructor(
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM)
                 .apply { bottomMargin = barBottom; marginStart = dpi(10f); marginEnd = dpi(10f) }
         )
-        LauncherEngine.attach(scroll, PrefKeys.POPUP)
+        LauncherEngine.attach(scroll, com.thunder.launcher.glass.GlassDrawable.EDIT_SHEET)
         // as soon as the cards are laid out: shrink the home screen so its bottom edge sits PAGES_GAP above them
         var fittedH = 0
         scroll.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {

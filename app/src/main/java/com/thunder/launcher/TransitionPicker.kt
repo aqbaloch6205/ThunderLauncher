@@ -4,7 +4,6 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
-import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Outline
@@ -44,7 +43,7 @@ internal class TransitionPicker private constructor(private val activity: Activi
 
     private val res = activity.resources
     private val density = res.displayMetrics.density
-    private val night = (res.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    private val night = true // the sheet is dark glass in both themes
     private val handler = Handler(Looper.getMainLooper())
 
     private var root: FrameLayout? = null
@@ -81,10 +80,10 @@ internal class TransitionPicker private constructor(private val activity: Activi
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = dp(34f)
-                setColor(if (night) Color.argb(168, 28, 30, 36) else Color.argb(190, 250, 250, 253))
+                setColor(if (night) Color.argb(225, 28, 30, 36) else Color.argb(190, 250, 250, 253))
             }
         }
-        LauncherEngine.attach(cardView, PrefKeys.POPUP, 1.3f)
+        LauncherEngine.attach(cardView, com.thunder.launcher.glass.GlassDrawable.EDIT_SHEET)
 
         cardView.addView(
             TextView(activity).apply {

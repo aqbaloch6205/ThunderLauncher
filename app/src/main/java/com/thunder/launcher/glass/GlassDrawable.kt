@@ -28,7 +28,7 @@ internal class GlassDrawable(
         val b = bounds
         if (b.isEmpty) return
         shape?.bounds = b
-        if (!LauncherGlass.active(surface)) {
+        if (!LauncherGlass.active(if (surface == EDIT_SHEET) PrefKeys.POPUP else surface)) {
             shape?.draw(canvas)
             return
         }
@@ -38,6 +38,13 @@ internal class GlassDrawable(
             return
         }
         corners(box.width(), box.height())
+        if (surface == EDIT_SHEET) {
+            // neutral dark frost, white text on it, whatever the wallpaper colour and theme
+            if (!LauncherGlass.draw(host, canvas, box.left, box.top, box.width(), box.height(), radii, SHEET_VEIL, true, true)) {
+                shape?.draw(canvas)
+            }
+            return
+        }
         val density = host.resources.displayMetrics.density
         val sheet = minOf(box.width(), box.height()) > SHEET_MIN_DP * density
         // a folder's thin veil is too weak under the text of its editor sheet
@@ -84,6 +91,9 @@ internal class GlassDrawable(
     companion object {
         /** Surface name of the round edit bar buttons. */
         const val BUTTON = "button"
+        /** Surface name of the edit mode sheets (pages, grid, shape, transition, app animation). */
+        const val EDIT_SHEET = "edit_sheet"
+        private val SHEET_VEIL = 0x8C181A20.toInt()
         /** Same veil in light and dark theme: the glass sits on the wallpaper, a dark veil made grey discs. */
         private const val CLEAR_TINT = 0x24FFFFFF
         private const val SHEET_MIN_DP = 96f

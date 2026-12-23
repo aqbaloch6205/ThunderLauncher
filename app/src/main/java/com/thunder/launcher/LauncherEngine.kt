@@ -681,7 +681,16 @@ object LauncherEngine {
             val side = minOf(view.width, view.height).toFloat()
             radius = maxOf(radius, (side * OPEN_ROUND_R).coerceIn(40f * density, 72f * density))
         }
-        drawFolderGlass(view, canvas, 0f, 0f, view.width.toFloat(), view.height.toFloat(), radius, null)
+        val drawn = drawFolderGlass(view, canvas, 0f, 0f, view.width.toFloat(), view.height.toFloat(), radius, null)
+        // the closed icon's bright edge, drawn again: on the big panel the lens edge alone is hard to see
+        flatBox.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
+        val d = view.resources.displayMetrics.density
+        flatBox.inset(d / 2f, d / 2f)
+        flatRim.style = android.graphics.Paint.Style.STROKE
+        flatRim.strokeWidth = d
+        flatRim.color = Color.argb(110, 255, 255, 255)
+        canvas.drawRoundRect(flatBox, radius, radius, flatRim)
+        drawn
     }
 
     // Round open folder: corner radius as a fraction of the panel's smaller side

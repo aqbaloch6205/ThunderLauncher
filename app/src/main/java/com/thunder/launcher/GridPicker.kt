@@ -1,7 +1,6 @@
 package com.thunder.launcher
 
 import android.app.Activity
-import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -37,7 +36,7 @@ internal object GridPicker {
         val res = activity.resources
         val density = res.displayMetrics.density
         fun dp(v: Float) = (v * density + 0.5f).toInt()
-        val night = (res.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val night = true // the sheet is dark glass in both themes
         val primary = if (night) Color.WHITE else Color.rgb(27, 28, 32)
         val navBottom = decor.rootWindowInsets?.getInsets(WindowInsets.Type.systemBars())?.bottom ?: 0
 
@@ -58,10 +57,10 @@ internal object GridPicker {
             setPadding(0, dp(20f), 0, dp(18f))
             background = GradientDrawable().apply {
                 cornerRadius = 34f * density
-                setColor(if (night) Color.argb(168, 28, 30, 36) else Color.argb(190, 250, 250, 253))
+                setColor(if (night) Color.argb(225, 28, 30, 36) else Color.argb(190, 250, 250, 253))
             }
         }
-        LauncherEngine.attach(card, PrefKeys.POPUP, 1.3f)
+        LauncherEngine.attach(card, com.thunder.launcher.glass.GlassDrawable.EDIT_SHEET)
         card.addView(text(title, 19f, primary))
 
         val row = LinearLayout(activity).apply { setPadding(dp(18f), 0, dp(6f), 0) }

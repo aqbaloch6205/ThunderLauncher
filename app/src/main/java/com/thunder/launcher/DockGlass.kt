@@ -10,6 +10,7 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import com.thunder.launcher.glass.LauncherGlass
 import com.thunder.launcher.internal.call
 import com.thunder.launcher.internal.field
@@ -28,12 +29,11 @@ internal object DockGlass {
         val activity = c as? Activity ?: return
         val hotseat = activity.call("getHotseat") as? View ?: return
         if (hotseat.background is Plate) return
-        val iconPx = activity.call("getDeviceProfile").field("iconSizePx") as? Int ?: return
-        hotseat.background = Plate(hotseat, hotseat.background, iconPx)
+        hotseat.background = Plate(hotseat, hotseat.background)
         hotseat.post { LauncherGlass.refresh(hotseat) }
     }
 
-    private class Plate(private val host: View, private val stock: Drawable?, private val iconPx: Int) : Drawable() {
+    private class Plate(private val host: View, private val stock: Drawable?) : Drawable() {
         private val box = RectF()
         private val radii = FloatArray(8)
 
@@ -53,6 +53,7 @@ internal object DockGlass {
         private fun measure(): Boolean {
             val icons = host.call("getShortcutsAndWidgets") as? ViewGroup ?: return false
             box.setEmpty()
+            val iconPx = iconSize(icons)
             for (i in 0 until icons.childCount) {
                 val v = icons.getChildAt(i)
                 if (v.visibility != View.VISIBLE || v.width == 0) continue
@@ -67,6 +68,19 @@ internal object DockGlass {
             box.left = maxOf(box.left, margin)
             box.right = minOf(box.right, host.width - margin)
             return true
+        }
+
+        /** Read from the icons themselves: DeviceProfile has no icon size field on this launcher. */
+        private fun iconSize(icons: ViewGroup): Int {
+            var size = 0
+            for (i in 0 until icons.childCount) {
+                val v = icons.getChildAt(i)
+                val own = (v as? TextView)?.compoundDrawables?.getOrNull(1)?.bounds?.height()
+                    ?: v.field("mIconSize") as? Int ?: 0
+                size = maxOf(size, own)
+            }
+            // a dock of folders only has no icon drawable to ask
+            return if (size > 0) size else (56f * host.resources.displayMetrics.density).toInt()
         }
 
         // no padding of our own: the launcher sets the hotseat's padding itself
