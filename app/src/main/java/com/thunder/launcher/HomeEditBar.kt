@@ -602,14 +602,14 @@ internal class HomeEditBar private constructor(
         val icon = ImageView(activity).apply {
             scaleType = ImageView.ScaleType.CENTER
             setImageDrawable(Glyph(item.kind, (circle * 0.44f).toInt()))
-            // translucent grey disc; the live glass is drawn underneath it by the engine
+            // gives the round shape; GlassDrawable draws the shade glass button instead of this grey
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(if (night) Color.argb(58, 255, 255, 255) else Color.argb(84, 52, 56, 66))
             }
         }
         cell.addView(icon, LinearLayout.LayoutParams(circle, circle))
-        LauncherEngine.attach(icon, PrefKeys.POPUP)
+        LauncherEngine.attach(icon, com.thunder.launcher.glass.GlassDrawable.BUTTON)
 
         val label = TextView(activity).apply {
             text = item.label
